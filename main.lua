@@ -15,10 +15,6 @@ local Device             = require("device")
 -- ============================================================
 local OPENROUTER_API_KEY = config.OPENROUTER_API_KEY
 local MODEL              = "mistralai/mistral-small-3.2-24b-instruct"
---   Other good options:
---   "google/gemini-2.0-flash-001"
---   "meta-llama/llama-3.3-70b-instruct"
---   "openai/gpt-4o-mini"
 local TEMPERATURE        = 0.3
 local CONTEXT_WINDOW     = 30 -- words of context on each side of the selection
 -- ============================================================
@@ -65,8 +61,6 @@ function AILookup:getBookInfo()
 end
 
 -- Returns a string of surrounding text centred on the selection, or "".
--- Uses the same getSelectedWordContext API that KOReader's dictionary and
--- Wikipedia lookups use internally, so it works reliably across all epub engines.
 function AILookup:getContext(selected_text)
     if not selected_text.pos0 or not selected_text.pos1 then
         return ""
@@ -76,7 +70,7 @@ function AILookup:getContext(selected_text)
         self.ui.document.getSelectedWordContext,
         self.ui.document,
         selected_text.text,
-        CONTEXT_WINDOW, -- number of words of context on each side
+        CONTEXT_WINDOW,
         selected_text.pos0,
         selected_text.pos1
     )
@@ -179,8 +173,6 @@ function AILookup:callOpenRouter(prompt)
         .. ',"temperature":' .. tostring(TEMPERATURE)
         .. '}'
 
-    -- Use KOReader's bundled ssl.https + ltn12 — works on Linux, Android and Kindle
-    -- without needing curl to be installed on the system.
     local resp_chunks = {}
     local _, code, _ = https.request({
         url     = "https://openrouter.ai/api/v1/chat/completions",
