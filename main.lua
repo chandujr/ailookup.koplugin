@@ -8,6 +8,7 @@ local logger             = require("logger")
 local _                  = require("gettext")
 local https              = require("ssl.https")
 local ltn12              = require("ltn12")
+local Device             = require("device")
 
 -- ============================================================
 -- CONFIGURATION
@@ -153,9 +154,12 @@ function AILookup:doLookup(selected_text)
         return
     end
 
+    local screen = Device.screen
     UIManager:show(TextViewer:new {
-        title = "AI: " .. word,
-        text  = result,
+        title  = "AI: " .. word,
+        text   = result,
+        width  = math.floor(screen:getWidth() * 0.8),
+        height = math.floor(screen:getHeight() * 0.6),
     })
 end
 
@@ -174,8 +178,8 @@ function AILookup:callOpenRouter(prompt)
         .. ',"temperature":' .. tostring(TEMPERATURE)
         .. '}'
 
-    -- Use KOReader's bundled ssl.https + ltn12 — no curl needed, works on
-    -- Linux desktop, Android, and Kindle alike.
+    -- Use KOReader's bundled ssl.https + ltn12 — works on Linux, Android and Kindle
+    -- without needing curl to be installed on the system.
     local resp_chunks = {}
     local _, code, _ = https.request({
         url     = "https://openrouter.ai/api/v1/chat/completions",
