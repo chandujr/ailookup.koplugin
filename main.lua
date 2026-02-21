@@ -6,6 +6,7 @@ local UIManager          = require("ui/uimanager")
 local NetworkMgr         = require("ui/network/manager")
 local logger             = require("logger")
 local _                  = require("gettext")
+local DataStorage        = require("datastorage")
 
 -- ============================================================
 -- CONFIGURATION
@@ -18,8 +19,8 @@ local MODEL              = "mistralai/mistral-small-3.2-24b-instruct"
 --   "openai/gpt-4o-mini"
 local TEMPERATURE        = 0.3
 local CONTEXT_WINDOW     = 300 -- chars either side of selection to include as context
-local TMP_REQ            = "/tmp/ailookup_req.json"
-local TMP_RES            = "/tmp/ailookup_res.json"
+local TMP_REQ            = DataStorage:getDataDir() .. "/ailookup_req.json"
+local TMP_RES            = DataStorage:getDataDir() .. "/ailookup_res.json"
 -- ============================================================
 
 local AILookup           = WidgetContainer:extend {
