@@ -13,7 +13,7 @@ local Device             = require("device")
 -- ============================================================
 -- CONFIGURATION
 -- ============================================================
-local OPENROUTER_API_KEY = config.OPENROUTER_API_KEY
+local OPENROUTER_API_KEY = config.OPENROUTER_API_KEY -- create config.lua file and put the key there
 local MODEL              = "mistralai/mistral-small-3.2-24b-instruct"
 local TEMPERATURE        = 0.3
 local CONTEXT_WINDOW     = 30 -- words of context on each side of the selection
