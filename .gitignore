@@ -1,0 +1,44 @@
+# LuaRocks
+lua_modules/
+.luarocks/
+
+# Compiled Lua bytecode
+luac.out
+
+# Build artifacts
+*.o
+*.os
+*.ko
+*.obj
+*.elf
+*.gch
+*.pch
+*.lib
+*.a
+*.la
+*.lo
+*.def
+*.exp
+*.dll
+*.so
+*.so.*
+*.dylib
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+# Package files
+*.src.rock
+*.tar.gz
+*.zip
+
+# IDE/Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+config.lua
