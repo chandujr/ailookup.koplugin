@@ -6,7 +6,8 @@ local UIManager          = require("ui/uimanager")
 local NetworkMgr         = require("ui/network/manager")
 local logger             = require("logger")
 local _                  = require("gettext")
-local DataStorage        = require("datastorage")
+local https              = require("ssl.https")
+local ltn12              = require("ltn12")
 
 -- ============================================================
 -- CONFIGURATION
@@ -19,8 +20,6 @@ local MODEL              = "mistralai/mistral-small-3.2-24b-instruct"
 --   "openai/gpt-4o-mini"
 local TEMPERATURE        = 0.3
 local CONTEXT_WINDOW     = 300 -- chars either side of selection to include as context
-local TMP_REQ            = DataStorage:getDataDir() .. "/ailookup_req.json"
-local TMP_RES            = DataStorage:getDataDir() .. "/ailookup_res.json"
 -- ============================================================
 
 local AILookup           = WidgetContainer:extend {
@@ -175,35 +174,30 @@ function AILookup:callOpenRouter(prompt)
         .. ',"temperature":' .. tostring(TEMPERATURE)
         .. '}'
 
-    local f = io.open(TMP_REQ, "w")
-    if not f then error("Cannot write temp file: " .. TMP_REQ) end
-    f:write(payload)
-    f:close()
+    -- Use KOReader's bundled ssl.https + ltn12 — no curl needed, works on
+    -- Linux desktop, Android, and Kindle alike.
+    local resp_chunks = {}
+    local _, code, _ = https.request({
+        url     = "https://openrouter.ai/api/v1/chat/completions",
+        method  = "POST",
+        headers = {
+            ["Content-Type"]   = "application/json",
+            ["Content-Length"] = tostring(#payload),
+            ["Authorization"]  = "Bearer " .. OPENROUTER_API_KEY,
+            ["HTTP-Referer"]   = "https://koreader.rocks",
+            ["X-Title"]        = "KOReader AI Lookup",
+        },
+        source  = ltn12.source.string(payload),
+        sink    = ltn12.sink.table(resp_chunks),
+    })
 
-    local cmd    = string.format(
-        'curl -s -S -o %s -w "%%{http_code}"'
-        .. ' -X POST "https://openrouter.ai/api/v1/chat/completions"'
-        .. ' -H "Content-Type: application/json"'
-        .. ' -H "Authorization: Bearer %s"'
-        .. ' -H "HTTP-Referer: https://koreader.rocks"'
-        .. ' -H "X-Title: KOReader AI Lookup"'
-        .. ' --data-binary @%s',
-        TMP_RES, OPENROUTER_API_KEY, TMP_REQ
-    )
-
-    local handle = io.popen(cmd)
-    local code   = tonumber(handle:read("*a"))
-    handle:close()
-    logger.dbg("AILookup: curl http_code=", code)
+    logger.dbg("AILookup: https response code=", code)
 
     if not code then
-        error("curl failed — is curl installed?")
+        error("HTTPS request failed — no response code returned")
     end
 
-    local rf = io.open(TMP_RES, "r")
-    if not rf then error("No response file — curl may have failed silently") end
-    local body = rf:read("*a")
-    rf:close()
+    local body = table.concat(resp_chunks)
 
     if code ~= 200 then
         local api_err = body:match('"message"%s*:%s*"(.-)"') or body:sub(1, 200)
