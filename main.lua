@@ -20,7 +20,7 @@ local MODEL              = "mistralai/mistral-small-3.2-24b-instruct"
 --   "meta-llama/llama-3.3-70b-instruct"
 --   "openai/gpt-4o-mini"
 local TEMPERATURE        = 0.3
-local CONTEXT_WINDOW     = 300 -- chars either side of selection to include as context
+local CONTEXT_WINDOW     = 30 -- words of context on each side of the selection
 -- ============================================================
 
 local AILookup           = WidgetContainer:extend {
@@ -65,34 +65,35 @@ function AILookup:getBookInfo()
 end
 
 -- Returns a string of surrounding text centred on the selection, or "".
+-- Uses the same getSelectedWordContext API that KOReader's dictionary and
+-- Wikipedia lookups use internally, so it works reliably across all epub engines.
 function AILookup:getContext(selected_text)
-    local ok, result = pcall(function()
-        local pos0 = selected_text.pos0
-        local pos1 = selected_text.pos1
-        if not pos0 or not pos1 then return "" end
-
-        -- XPointer format: /body/DocFragment[70]/body/p[1]/text().547
-        local path0, offset0 = pos0:match("^(.-)/text%(%)%.(%d+)$")
-        local path1, offset1 = pos1:match("^(.-)/text%(%)%.(%d+)$")
-        if not path0 or not offset0 then return "" end
-
-        offset0        = tonumber(offset0)
-        offset1        = tonumber(offset1) or offset0
-
-        local xp_start = path0 .. "/text()." .. tostring(math.max(0, offset0 - CONTEXT_WINDOW))
-        local xp_end   = (path1 or path0) .. "/text()." .. tostring(offset1 + CONTEXT_WINDOW)
-
-        local text     = self.ui.document:getTextFromXPointers(xp_start, xp_end)
-        return (text and text ~= "") and text:match("^%s*(.-)%s*$") or ""
-    end)
-
-    if not ok then
-        logger.warn("AILookup: context extraction failed:", result)
+    if not selected_text.pos0 or not selected_text.pos1 then
         return ""
     end
 
-    logger.dbg("AILookup: context=", result:sub(1, 200))
-    return result
+    local ok, prev, next = pcall(
+        self.ui.document.getSelectedWordContext,
+        self.ui.document,
+        selected_text.text,
+        CONTEXT_WINDOW, -- number of words of context on each side
+        selected_text.pos0,
+        selected_text.pos1
+    )
+
+    if not ok then
+        logger.warn("AILookup: getSelectedWordContext failed:", prev)
+        return ""
+    end
+
+    prev = (prev and prev ~= "") and prev:match("^%s*(.-)%s*$") or ""
+    next = (next and next ~= "") and next:match("^%s*(.-)%s*$") or ""
+
+    if prev == "" and next == "" then return "" end
+
+    local context = prev .. " [" .. selected_text.text .. "] " .. next
+    logger.dbg("AILookup: context=", context:sub(1, 200))
+    return context
 end
 
 -- Builds the prompt string from all available information.
@@ -139,7 +140,7 @@ function AILookup:doLookup(selected_text)
     local title, author, chapter = self:getBookInfo()
 
     local prompt = self:buildPrompt(word, title, author, chapter, context)
-    --     logger.info("Prompt: ", prompt)
+    -- logger.info("Prompt: ", prompt)
 
     local ok, result = pcall(self.callOpenRouter, self, prompt)
 
