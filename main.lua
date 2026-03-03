@@ -124,10 +124,13 @@ function AILookup:doLookup(selected_text)
         return
     end
 
-    local word    = selected_text.text:match("^%s*(.-)%s*$")
-    local context = self:getContext(selected_text)
+    local word         = selected_text.text:match("^%s*(.-)%s*$")
+    local context      = self:getContext(selected_text)
 
-    local loading = InfoMessage:new { text = _("Asking AI, please wait…") }
+    local display_text = string.format("Asking AI: %s\nPlease wait…",
+        #word > 20 and word:sub(1, 20) .. "…" or word)
+    local loading      = InfoMessage:new { text = display_text }
+
     UIManager:show(loading)
     UIManager:forceRePaint()
 
