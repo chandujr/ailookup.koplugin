@@ -36,6 +36,32 @@ function AILookup:onReaderReady()
     end)
 end
 
+function AILookup:onDictButtonsReady(dict_widget, buttons)
+    local plugin_self = self
+
+    for _, row in ipairs(buttons) do
+        for _, btn in ipairs(row) do
+            if btn.id == "ai_lookup" then return end
+        end
+    end
+
+    table.insert(buttons, {
+        {
+            id       = "ai_lookup",
+            text     = _("AI Lookup"),
+            callback = function()
+                local selected = plugin_self.ui.highlight
+                    and plugin_self.ui.highlight.selected_text
+                -- Fall back to bare text if selection is gone somehow
+                if not selected or not selected.text then
+                    selected = { text = dict_widget.word or "" }
+                end
+                plugin_self:doLookup(selected)
+            end,
+        }
+    })
+end
+
 function AILookup:getBookInfo()
     local title     = "Unknown Title"
     local author    = "Unknown Author"
