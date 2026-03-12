@@ -145,8 +145,8 @@ function AILookup:doLookup(selected_text)
         return
     end
 
-    if not NetworkMgr:isConnected() then
-        UIManager:show(InfoMessage:new { text = _("No network connection."), timeout = 5 })
+    if NetworkMgr:willRerunWhenOnline(function() self:doLookup(selected_text) end) then
+        -- Not online yet; NetworkMgr will show the WiFi dialog and re-run doLookup once connected.
         return
     end
 
