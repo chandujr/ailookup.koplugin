@@ -9,6 +9,8 @@ local _                  = require("gettext")
 local https              = require("ssl.https")
 local ltn12              = require("ltn12")
 local Device             = require("device")
+local DataStorage        = require("datastorage")
+local InputDialog        = require("ui/widget/inputdialog")
 
 -- ============================================================
 -- CONFIGURATION
@@ -19,9 +21,15 @@ local TEMPERATURE        = 0.3
 local CONTEXT_WINDOW     = 30 -- words of context on each side of the selection
 -- ============================================================
 
+local SETTINGS_FILE      = "ailookup_settings.lua"
+
 local AILookup           = WidgetContainer:extend {
     name = "ailookup",
 }
+
+function AILookup:init()
+    self:loadSettings()
+end
 
 function AILookup:onReaderReady()
     self.ui.highlight:addToHighlightDialog("99_ailookup", function(this)
@@ -34,6 +42,24 @@ function AILookup:onReaderReady()
             end,
         }
     end)
+
+    -- Add settings menu option
+    self.ui.menu:registerToMainMenu(self)
+end
+
+function AILookup:addToMainMenu(menu_items)
+    menu_items.ailookup = {
+        text = _("AI Lookup Settings"),
+        sorting_hint = "setting",
+        sub_item_table = {
+            {
+                text = _("Change Model"),
+                callback = function()
+                    self:showModelInputDialog()
+                end,
+            },
+        },
+    }
 end
 
 function AILookup:onDictButtonsReady(dict_widget, buttons)
@@ -179,9 +205,11 @@ function AILookup:doLookup(selected_text)
     end
 
     local screen = Device.screen
+    local model_used = self.model or MODEL
+    local result_with_model = result .. "\n\n" .. _("Model used: ") .. model_used
     UIManager:show(TextViewer:new {
         title  = "AI: " .. word,
-        text   = result,
+        text   = result_with_model,
         width  = math.floor(screen:getWidth() * 0.8),
         height = math.floor(screen:getHeight() * 0.6),
     })
@@ -196,7 +224,7 @@ function AILookup:callOpenRouter(prompt)
             :gsub('\t', '\\t')
     end
 
-    local payload = '{"model":"' .. escJson(MODEL) .. '"'
+    local payload = '{"model":"' .. escJson(self.model or MODEL) .. '"'
         .. ',"messages":[{"role":"user","content":"' .. escJson(prompt) .. '"}]'
         .. ',"max_tokens":1024'
         .. ',"temperature":' .. tostring(TEMPERATURE)
@@ -249,6 +277,9 @@ function AILookup:callOpenRouter(prompt)
     -- Strip <think>...</think> blocks (some models emit these)
     content = content:gsub("<think>.-</think>%s*", "")
 
+    -- Strip ```...``` blocks (some models emit these)
+    content = content:gsub("```.-```%s*", "")
+
     -- Strip markdown formatting that TextViewer can't render
     content = content:gsub("%*%*%*(.-)%*%*%*", "%1") -- ***bold italic***
     content = content:gsub("%*%*(.-)%*%*", "%1")     -- **bold**
@@ -262,6 +293,76 @@ function AILookup:callOpenRouter(prompt)
     end
 
     return content
+end
+
+function AILookup:showModelInputDialog()
+    local input_dialog
+    input_dialog = InputDialog:new {
+        title = _("AI Model Name"),
+        input = self.model or MODEL,
+        input_hint = _("e.g., mistralai/mistral-small-3.2-24b-instruct"),
+        buttons = {
+            {
+                {
+                    text = _("Cancel"),
+                    callback = function()
+                        UIManager:close(input_dialog)
+                    end,
+                },
+                {
+                    text = _("Save"),
+                    callback = function()
+                        local new_model = input_dialog:getInputText()
+                        if new_model and new_model ~= "" then
+                            self.model = new_model
+                            self:saveSettings()
+                            UIManager:close(input_dialog)
+                            UIManager:show(InfoMessage:new {
+                                text = _("Model updated successfully!"),
+                                timeout = 3
+                            })
+                        else
+                            UIManager:show(InfoMessage:new {
+                                text = _("Please enter a valid model name"),
+                                timeout = 3
+                            })
+                        end
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(input_dialog)
+    input_dialog:onShowKeyboard()
+end
+
+function AILookup:loadSettings()
+    local settings_path = DataStorage:getFullDataDir() .. "/" .. SETTINGS_FILE
+    local settings = {}
+
+    -- Try to load existing settings
+    local ok, result = pcall(dofile, settings_path)
+    if ok and type(result) == "table" then
+        settings = result
+    end
+
+    self.model = settings.model
+end
+
+function AILookup:saveSettings()
+    local settings_path = DataStorage:getFullDataDir() .. "/" .. SETTINGS_FILE
+    local settings = {
+        model = self.model
+    }
+
+    -- Save settings to file
+    local file = io.open(settings_path, "w")
+    if file then
+        file:write("return {\n")
+        file:write("    model = " .. string.format("%q", self.model or "") .. ",\n")
+        file:write("}\n")
+        file:close()
+    end
 end
 
 return AILookup
