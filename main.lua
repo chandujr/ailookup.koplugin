@@ -49,8 +49,8 @@ end
 
 function AILookup:addToMainMenu(menu_items)
     menu_items.ailookup = {
-        text = _("AI Lookup Settings"),
-        sorting_hint = "setting",
+        text = _("AI Lookup"),
+        sorting_hint = "search",
         sub_item_table = {
             {
                 text = _("Change Model"),
@@ -206,7 +206,7 @@ function AILookup:doLookup(selected_text)
 
     local screen = Device.screen
     local model_used = self.model or MODEL
-    local result_with_model = result .. "\n\n" .. _("Model used: ") .. model_used
+    local result_with_model = result .. "\n\n" .. _("Model: ") .. model_used
     UIManager:show(TextViewer:new {
         title  = "AI: " .. word,
         text   = result_with_model,
