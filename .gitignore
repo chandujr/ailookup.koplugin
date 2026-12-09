@@ -40,5 +40,9 @@ luac.out
 .vscode/
 .idea/
 
-# Secrets
-config.lua
+# API key files (plain text, never commit)
+/openrouter.txt
+/opencode.txt
+/opencode_go.txt
+/llamacpp.txt
+/ollama.txt

@@ -1,6 +1,5 @@
 return {
-    name = "ailookup",
     fullname = "AI Lookup",
-    description = "Look up selected text using AI models from OpenRouter API",
-    version = 1,
+    description = "Look up selected text using AI models from OpenRouter, OpenCode, llama.cpp or Ollama",
+    version = "1.0.0",
 }
