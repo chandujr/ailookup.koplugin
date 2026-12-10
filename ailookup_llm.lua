@@ -4,6 +4,7 @@ local http   = require("socket.http")
 local ltn12  = require("ltn12")
 local logger = require("logger")
 local JSON   = require("json")
+local meta   = require("_meta")
 
 local M = {}
 
@@ -42,7 +43,7 @@ local function buildHeaders(provider, api_key, body_length)
         ["Content-Type"]   = "application/json",
         ["Content-Length"] = tostring(body_length),
         -- Identify the client; OpenCode Go asks clients not to use generic HTTP-library user agents
-        ["User-Agent"]     = "KOReader-AILookup/1.0",
+        ["User-Agent"]     = "KOReader-AILookup/" .. meta.version,
     }
     if api_key ~= "" then
         headers["Authorization"] = "Bearer " .. api_key
