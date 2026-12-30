@@ -4,6 +4,10 @@ A KOReader plugin that explains selected text while you read. It sends the selec
 
 Supported providers: OpenRouter, OpenCode, OpenCode Go, llama.cpp, and Ollama.
 
+<p align="center">
+  <img src="./assets/overview.png" alt="Screenshots of AI Lookup: a popup result about a searched term" width="300">
+</p>
+
 ## Installation
 
 Copy the `ailookup.koplugin` folder into KOReader's `plugins` directory and restart KOReader.
@@ -33,3 +37,19 @@ API keys can be added in one of two ways:
 - Enter the key under **API Key** in the plugin's menu.
 
 Settings are saved to `ailookup_settings.lua` in KOReader's settings folder.
+
+## Support Me
+
+If you find this plugin helpful, please consider supporting me:
+
+<table style="border:none;text-align: center">
+  <tr>
+    <td><a href='https://ko-fi.com/N4N61MYBBT' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi5.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a></td>
+  </tr>
+  <tr>
+    <td><img src="assets/qr-code.png" width="150"/></td>
+  </tr>
+</table>
+
+## License
+AGPL-3.0
