@@ -10,20 +10,23 @@ Supported providers: OpenRouter, OpenCode, OpenCode Go, llama.cpp, and Ollama.
 
 ## Installation
 
-Copy the `ailookup.koplugin` folder into KOReader's `plugins` directory and restart KOReader.
+1. Download the plugin from the [releases page](https://github.com/chandujr/ailookup.koplugin/releases)
+2. Copy the `ailookup.koplugin` folder into KOReader's `plugins` directory
+3. Optionally, add the text file with the provider's API key inside `ailookup.koplugin` (check [Configuration](#configuration))
+4. Restart KOReader
 
 ## Usage
 
-1. Select a word or passage in a book.
-2. Choose **AI Lookup** from the highlight menu or the dictionary popup.
+1. Select a word or passage in a book
+2. Choose **AI Lookup** from the highlight menu or the dictionary popup
 
 ## Configuration
 
-Open the main menu and find **AI Lookup** to choose a provider, model, endpoint, and temperature.
+Access the **AI Lookup** menu from the `Search` button in the top menu to choose a provider, model, endpoint, and temperature.
 
 API keys can be added in one of two ways:
 
-- Create a plain text file in the plugin folder that contains only the key. The file name must match the provider:
+- Create a plain text file inside `ailookup.koplugin` folder that contains only the key. The file name must match the provider:
 
   | Provider | File name |
   | --- | --- |
