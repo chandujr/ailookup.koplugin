@@ -16,7 +16,9 @@ end
 -- Single-line input dialog shared by the settings.
 -- opts: title, value, hint, secret (mask input), done (success message),
 --       on_save(text) -> returns an error string to keep the dialog open, or nil.
-local function showTextInputDialog(opts)
+-- menu: the TouchMenu instance to refresh after a successful save, so items
+--       whose text comes from text_func show the new value immediately.
+local function showTextInputDialog(opts, menu)
     local input_dialog
     input_dialog = InputDialog:new {
         title      = opts.title,
@@ -41,6 +43,7 @@ local function showTextInputDialog(opts)
                             return
                         end
                         UIManager:close(input_dialog)
+                        if menu then menu:updateItems() end
                         showMessage(opts.done)
                     end,
                 },
@@ -51,9 +54,9 @@ local function showTextInputDialog(opts)
     input_dialog:onShowKeyboard()
 end
 
-local function showEndpointDialog(plugin)
+local function showEndpointDialog(plugin, menu)
     local provider = plugin:getProvider()
-    showTextInputDialog {
+    showTextInputDialog({
         title   = _("Endpoint URL for ") .. provider.name,
         value   = plugin:getEndpoint(provider),
         hint    = provider.url_hint or provider.url,
@@ -65,12 +68,12 @@ local function showEndpointDialog(plugin)
             plugin:saveSettings()
         end,
         done    = _("Endpoint updated successfully!"),
-    }
+    }, menu)
 end
 
-local function showModelDialog(plugin)
+local function showModelDialog(plugin, menu)
     local provider = plugin:getProvider()
-    showTextInputDialog {
+    showTextInputDialog({
         title   = _("Model for ") .. provider.name,
         value   = plugin.models[provider.id] or provider.default_model or "",
         hint    = provider.model_hint,
@@ -82,11 +85,11 @@ local function showModelDialog(plugin)
             plugin:saveSettings()
         end,
         done    = _("Model updated successfully!"),
-    }
+    }, menu)
 end
 
-local function showTemperatureDialog(plugin)
-    showTextInputDialog {
+local function showTemperatureDialog(plugin, menu)
+    showTextInputDialog({
         title   = _("Temperature"),
         value   = plugin.temperature,
         hint    = _("0 to 2; leave empty to omit"),
@@ -104,12 +107,12 @@ local function showTemperatureDialog(plugin)
             plugin:saveSettings()
         end,
         done    = _("Temperature updated successfully!"),
-    }
+    }, menu)
 end
 
-local function showApiKeyDialog(plugin)
+local function showApiKeyDialog(plugin, menu)
     local provider = plugin:getProvider()
-    showTextInputDialog {
+    showTextInputDialog({
         title   = _("API key for ") .. provider.name,
         value   = plugin:getApiKey(provider),
         hint    = provider.needs_key and _("Required") or _("Optional"),
@@ -119,7 +122,7 @@ local function showApiKeyDialog(plugin)
             plugin:saveSettings()
         end,
         done    = _("API key saved"),
-    }
+    }, menu)
 end
 
 function Menu.addToMainMenu(plugin, menu_items)
@@ -149,14 +152,18 @@ function Menu.addToMainMenu(plugin, menu_items)
             {
                 text             = _("Endpoint URL"),
                 keep_menu_open   = true,
-                callback         = function() showEndpointDialog(plugin) end,
+                callback         = function(touchmenu_instance)
+                    showEndpointDialog(plugin, touchmenu_instance)
+                end,
             },
             {
                 text_func = function()
                     return _("Model: ") .. plugin:getModel(plugin:getProvider())
                 end,
                 keep_menu_open = true,
-                callback = function() showModelDialog(plugin) end,
+                callback = function(touchmenu_instance)
+                    showModelDialog(plugin, touchmenu_instance)
+                end,
             },
             {
                 text_func = function()
@@ -164,12 +171,16 @@ function Menu.addToMainMenu(plugin, menu_items)
                     return _("Temperature: ") .. shown
                 end,
                 keep_menu_open = true,
-                callback = function() showTemperatureDialog(plugin) end,
+                callback = function(touchmenu_instance)
+                    showTemperatureDialog(plugin, touchmenu_instance)
+                end,
             },
             {
                 text           = _("API Key"),
                 keep_menu_open = true,
-                callback       = function() showApiKeyDialog(plugin) end,
+                callback       = function(touchmenu_instance)
+                    showApiKeyDialog(plugin, touchmenu_instance)
+                end,
             },
             {
                 text     = _("Reload API keys from text files"),
